@@ -82,9 +82,11 @@ php artisan migrate-data:rollback --path=/absolute/path/to/data_migrations --rea
 
 `make:data-migration` retains the upstream limitation that its `--realpath` flag does not change path resolution: its `--path` is relative to the application root. Use a relative maker path even though the flag appears in help. `--create` and `--table` use Laravel's migration stubs; avoid putting schema changes in data migrations. The inherited `--fullpath` option is deprecated in modern Laravel; output formatting follows the installed framework.
 
-`migrate-data` and rollback accept `--pretend`; no migration changes are applied, but a first run can still create the tracking table. `--step` on run gives each migration its own batch; on rollback it limits the number rolled back. In production, commands require confirmation or `--force`. `--graceful` on run returns success even if a migration throws, so inspect the output and migration history before treating it as complete. `--seed` is not supported; run `php artisan db:seed` separately.
+`migrate-data` and rollback accept `--pretend`; no migration changes are applied, but a first run can still create the tracking table. `--step` on run gives each migration its own batch; on rollback it limits the number rolled back. In production, commands require confirmation or `--force`. `--graceful` on run returns success even if a migration throws, so inspect the output and migration history before treating it as complete. `--isolated` on run skips the run while another instance of the command holds Laravel's command-isolation lock; it needs a cache store shared by all servers.
 
-Use `php artisan help migrate-data` and `php artisan help migrate-data:rollback` for the options available in your framework version. There are no data-specific reset, fresh or status commands. Laravel's schema rollback does not roll back data history; plan deployment and rollback order explicitly.
+`migrate-data` is a standalone command and does not extend Laravel's `migrate` command, so options added to `migrate` for schema work can neither reach it nor break it. Its complete option set is `--database`, `--force`, `--path`, `--realpath`, `--pretend`, `--step`, `--graceful` and `--isolated`. Schema and seeding options such as `--seed`, `--seeder`, `--schema-path` and `--schema-only` do not apply to data migrations and are rejected as unknown options; run `php artisan db:seed` separately. `migrate-data:install`, `migrate-data:rollback` and `make:data-migration` still extend their Laravel counterparts.
+
+Use `php artisan help migrate-data` and `php artisan help migrate-data:rollback` for the available options; the rollback options follow your framework version. There are no data-specific reset, fresh or status commands. Laravel's schema rollback does not roll back data history; plan deployment and rollback order explicitly.
 
 ## Upgrade from jlorente 2.x
 
@@ -99,7 +101,7 @@ You must update all application imports and manual provider/class references fro
 
 Keep existing migration filenames, the configured table, rows, batches and directories. For correctly configured 2.x installations, no data rewrite or migration replay is needed for the namespace change. If the required 2.x configuration was not published or otherwise provided, especially with SQLite, verify where existing migration history is stored and point the configuration at that existing history before running new migrations. Class basenames, command names, the `data-migrations` configuration key and publication tag remain unchanged. If your own code resolves services directly, `migration.data.repository` and `migrator.data` remain the same.
 
-The 3.x candidate includes the command-registration fix from [upstream PR10](https://github.com/jlorente/laravel-data-migrations/pull/10). It preserves Laravel's native `migrate:install` command on Laravel 13.24+ while retaining inherited command options.
+The 3.x candidate includes the command-registration fix from [upstream PR10](https://github.com/jlorente/laravel-data-migrations/pull/10). It preserves Laravel's native `migrate:install` command on Laravel 13.24+ while `migrate-data:install` and `migrate-data:rollback` retain their inherited command options.
 
 ## Contributors and AI-assisted changes
 

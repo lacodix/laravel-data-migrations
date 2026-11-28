@@ -9,7 +9,6 @@
 
 namespace Lacodix\LaravelDataMigrations;
 
-use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Support\ServiceProvider;
 use Lacodix\LaravelDataMigrations\Console\Commands\InstallCommand as MigrateInstallCommand;
@@ -134,7 +133,7 @@ class DataMigrationsServiceProvider extends ServiceProvider
     protected function bindArtisanCommands()
     {
         $this->app->singleton('command.migrate-data', function ($app) {
-            return new MigrateDataCommand($app['migrator.data'], $app[Dispatcher::class]);
+            return new MigrateDataCommand($app['migrator.data']);
         });
         $this->app->singleton('command.migrate-data.install', function ($app) {
             return new MigrateInstallCommand($app['migration.data.repository']);
