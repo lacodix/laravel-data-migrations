@@ -2,6 +2,7 @@
 
 namespace Lacodix\LaravelDataMigrations\Tests\Feature;
 
+use Illuminate\Console\CacheCommandMutex;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Console\Migrations\InstallCommand as NativeInstall;
 use Illuminate\Database\Console\Migrations\MigrateCommand as NativeMigrate;
@@ -16,6 +17,7 @@ use Lacodix\LaravelDataMigrations\Console\Commands\RollbackDataCommand;
 use Lacodix\LaravelDataMigrations\DataMigrationsServiceProvider;
 use Lacodix\LaravelDataMigrations\Repositories\DatabaseDataMigrationRepository;
 use Orchestra\Testbench\TestCase;
+use Symfony\Component\Console\Exception\InvalidOptionException;
 
 class DataMigrationsTest extends TestCase
 {
@@ -113,6 +115,63 @@ return new class extends Migration {
         $this->assertSame($this->app['migration.repository'], (new \ReflectionProperty($commands['migrate:install'], 'repository'))->getValue($commands['migrate:install']));
     }
 
+    public function test_migrate_data_is_a_standalone_command_with_only_data_migration_options(): void
+    {
+        $command = $this->app[Kernel::class]->all()['migrate-data'];
+
+        // Laravel's migrate handler reads its schema options by name (schema-only, seeder, ...). A subclass that
+        // swaps in its own signature breaks whenever the framework starts reading another one, so migrate-data
+        // owns both its handler and its signature.
+        $this->assertNotInstanceOf(NativeMigrate::class, $command);
+        foreach (['database', 'force', 'path', 'realpath', 'pretend', 'step', 'graceful', 'isolated'] as $option) {
+            $this->assertTrue($command->getDefinition()->hasOption($option), 'Missing --'.$option);
+        }
+        foreach (['seed', 'seeder', 'schema-path', 'schema-only'] as $option) {
+            $this->assertFalse($command->getDefinition()->hasOption($option), 'Unexpected --'.$option);
+        }
+    }
+
+    public function test_schema_only_options_are_rejected_before_any_data_migration_runs(): void
+    {
+        $this->fixture($this->fixturePath.'/migrations_data');
+
+        $unsupported = [
+            '--seed' => true,
+            '--seeder' => 'Database\\Seeders\\DatabaseSeeder',
+            '--schema-path' => 'database/schema/testing-schema.sql',
+            '--schema-only' => true,
+        ];
+        foreach ($unsupported as $option => $value) {
+            try {
+                $this->command('migrate-data', [$option => $value]);
+                $this->fail('migrate-data accepted the unsupported option '.$option);
+            } catch (InvalidOptionException $exception) {
+                $this->assertStringContainsString('"'.$option.'" option does not exist', $exception->getMessage());
+            }
+        }
+
+        $this->assertSame(0, DB::table('example_settings')->count());
+        $this->assertFalse(Schema::hasTable('migrations_data'));
+    }
+
+    public function test_isolated_run_is_skipped_while_another_instance_holds_the_command_mutex(): void
+    {
+        $this->fixture($this->fixturePath.'/migrations_data');
+        $mutex = $this->app->make(CacheCommandMutex::class);
+        $command = $this->app['command.migrate-data'];
+
+        $this->assertTrue($mutex->create($command));
+        $this->assertSame(0, $this->command('migrate-data', ['--isolated' => true]));
+        $this->assertStringContainsString('already running', $this->app[Kernel::class]->output());
+        $this->assertSame(0, DB::table('example_settings')->count());
+        $this->assertFalse(Schema::hasTable('migrations_data'));
+
+        $mutex->forget($command);
+        $this->assertSame(0, $this->command('migrate-data', ['--isolated' => true]));
+        $this->assertSame(1, DB::table('example_settings')->count());
+        $this->assertTrue($mutex->create($command), 'The finished run must release its mutex.');
+    }
+
     public function test_native_install_creates_only_schema_tracking(): void
     {
         $commands = $this->app[Kernel::class]->all();
@@ -172,6 +231,7 @@ return new class extends Migration {
         $this->assertSame('2026_01_01_000000_insert_example_setting', DB::table('migrations_data')->value('migration'));
         $this->assertSame(0, DB::table('migrations')->count());
         $this->assertSame(0, $this->command('migrate-data'));
+        $this->assertStringContainsString('Nothing to migrate', $this->app[Kernel::class]->output());
         $this->assertSame(1, DB::table('example_settings')->count());
         $this->assertSame(0, $this->command('migrate-data:rollback'));
         $this->assertSame(0, DB::table('example_settings')->count());
