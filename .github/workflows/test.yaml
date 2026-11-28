@@ -74,3 +74,5 @@ jobs:
       contents: write
       pull-requests: read
     uses: ./.github/workflows/release.yaml
+    with:
+      publish: true

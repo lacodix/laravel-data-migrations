@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
   release:
-    # Initial v3.0.0 and later caller opt-in require an owner decision.
+    # The caller opts in with publish: true, and only pushes to master of the upstream repository release.
+    # The version bumps by minor unless the merged pull request carries release:major, release:patch or norelease.
     if: inputs.publish && github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'lacodix/laravel-data-migrations'
     runs-on: ubuntu-latest
     permissions:
