@@ -8,9 +8,9 @@ Keep changes to existing data separate from schema migrations. Laravel's `migrat
 
 This is a fork of [jlorente/laravel-data-migrations](https://github.com/jlorente/laravel-data-migrations), originally authored by José Lorente Martín. [Lacodix](https://github.com/lacodix) has taken over ongoing maintenance and development. Original author and MIT attribution are preserved.
 
-Lacodix 3.x is a breaking package and namespace change: the Composer package is `lacodix/laravel-data-migrations`, and the public namespace changes from `Jlorente\DataMigrations` to `Lacodix\LaravelDataMigrations`. Existing consumers must replace the upstream dependency and update imports and manual provider/class references; see [Upgrade from jlorente 2.x](#upgrade-from-jlorente-2x).
+Lacodix LaravelDataMigrations 3.x is a breaking package and namespace change: the Composer package is `lacodix/laravel-data-migrations`, and the public namespace changes from `Jlorente\DataMigrations` to `Lacodix\LaravelDataMigrations`. Existing consumers must replace the upstream dependency and update imports and manual provider/class references; see [Upgrade from jlorente 2.x](#upgrade-from-jlorente-2x).
 
-Lacodix 3.x uses the `Lacodix\LaravelDataMigrations` namespace. Release 3.1 supports Laravel 12 and 13; the [compatibility table](#compatibility) shows which release fits your Laravel version.
+Lacodix LaravelDataMigrations 3.x uses the `Lacodix\LaravelDataMigrations` namespace. Release 3.1 supports Laravel 12 and 13; the [compatibility table](#compatibility) shows which release fits your Laravel version.
 
 ## Compatibility
 
@@ -112,7 +112,7 @@ In 3.1, `migrate-data` no longer extends Laravel's `migrate` command. It has its
 
 You must remove `jlorente/laravel-data-migrations` and install `lacodix/laravel-data-migrations:^3.0`, rather than adding both packages. The package has no legacy namespace aliases or Composer `replace` declaration for upstream.
 
-| Identifier | Upstream 2.x | Lacodix 3.x |
+| Identifier | Upstream 2.x | Lacodix LaravelDataMigrations 3.x |
 |---|---|---|
 | Composer package | `jlorente/laravel-data-migrations` | `lacodix/laravel-data-migrations` |
 | Public namespace | `Jlorente\DataMigrations` | `Lacodix\LaravelDataMigrations` |
